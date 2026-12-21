@@ -3,47 +3,51 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Is It Friday?</title>
+<title>Friday Status</title>
 
 <style>
-html, body {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-}
+    * {
+        box-sizing: border-box;
+    }
 
-body {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #f4f4f4;
-    font-family: Arial, sans-serif;
-    overflow: hidden;
-}
+    html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+    }
 
-#message {
-    width: 95vw;
-    height: 95vh;
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #f4f4f4;
+        font-family: Arial, Helvetica, sans-serif;
+        overflow: hidden;
+    }
 
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    text-align: center;
-    font-weight: bold;
-    line-height: 1.1;
-
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-}
+    #message {
+        width: 90%;
+        max-height: 90%;
+        text-align: center;
+        font-weight: bold;
+        line-height: 1.15;
+        color: #333;
+        overflow-wrap: anywhere;
+    }
 </style>
 </head>
+
 <body>
 
 <div id="message"></div>
 
 <script>
-const messages = {
+
+// ========================================
+// WEEKLY MESSAGES
+// ========================================
+
+const weeklyMessages = {
     0: "Weekend ending soon. Please remain calm.",
     1: "Friday is 80% loading...",
     2: "Friday is visible on the horizon, but binoculars may be required. 🔭",
@@ -53,20 +57,90 @@ const messages = {
     6: "Weekend in progress. Friday was a success."
 };
 
-document.getElementById("message").textContent =
-    messages[new Date().getDay()];
+
+// ========================================
+// CHRISTMAS MESSAGES
+// ========================================
+
+const christmasMessages = {
+    20: "Christmas loading... 5 days remaining. 🎄",
+    21: "4 days until Christmas. Productivity is officially cancelled.",
+    22: "3 days until Christmas. Out-of-office mode initializing...",
+    23: "2 days until Christmas. Santa is stress-testing his sleigh.",
+    24: "Christmas Eve! Santa is out for delivery. 🛷",
+    25: "Christmas unlocked! Presents, cookies, zero emails. 🎁",
+    26: "Christmas mode: ON. Calories don't count today. 🍪"
+};
+
+// ========================================
+// NEW YEAR MESSAGES
+// ========================================
+
+const newYearMessages = {
+    27: "5 days until New Year. Resolutions still pending.",
+    28: "4 days until New Year. Loading new bugs...",
+    29: "3 days until New Year. Resolutions entering beta testing.",
+    30: "2 days until New Year. Reality reboot scheduled.",
+    31: "New Year's Eve! Save your progress before midnight. 🥂",
+    1: "New Year installed! Same user, fresh bugs. 🎉"
+};
+
+// ========================================
+// MESSAGE SELECTION
+// ========================================
+
+function getMessage(date) {
+
+    const month = date.getMonth() + 1;
+    const day = date.getDate();
+    const weekday = date.getDay();
+
+    // Christmas: December 20-26
+    if (month === 12 && christmasMessages[day]) {
+        return christmasMessages[day];
+    }
+
+    // New Year: December 27-31
+    if (month === 12 && newYearMessages[day]) {
+        return newYearMessages[day];
+    }
+
+    // New Year's Day: January 1
+    if (month === 1 && day === 1) {
+        return newYearMessages[1];
+    }
+
+    // Regular weekday message
+    return weeklyMessages[weekday];
+}
+
+
+// ========================================
+// RESPONSIVE TEXT SCALING
+// ========================================
+
+const messageElement = document.getElementById("message");
 
 function fitText() {
-    let min = 10;
-    let max = 1000;
 
-    while (max - min > 1) {
-        const size = Math.floor((min + max) / 2);
-        message.style.fontSize = size + "px";
+    const availableHeight = window.innerHeight * 0.9;
+
+    let min = 1;
+    let max = Math.max(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+    // Binary search for optimal font size
+    for (let i = 0; i < 20; i++) {
+
+        const size = (min + max) / 2;
+
+        messageElement.style.fontSize = size + "px";
 
         const fits =
-            message.scrollWidth <= message.clientWidth &&
-            message.scrollHeight <= message.clientHeight;
+            messageElement.scrollHeight <= availableHeight &&
+            messageElement.scrollWidth <= messageElement.clientWidth;
 
         if (fits) {
             min = size;
@@ -75,11 +149,55 @@ function fitText() {
         }
     }
 
-    message.style.fontSize = min + "px";
+    messageElement.style.fontSize = min + "px";
 }
 
-fitText();
+
+// ========================================
+// UPDATE MESSAGE
+// ========================================
+
+let currentDate = "";
+
+function updateMessage() {
+
+    const now = new Date();
+
+    const dateKey =
+        now.getFullYear() + "-" +
+        now.getMonth() + "-" +
+        now.getDate();
+
+    if (dateKey !== currentDate) {
+
+        currentDate = dateKey;
+
+        messageElement.textContent = getMessage(now);
+
+        fitText();
+    }
+}
+
+
+// Initial display
+updateMessage();
+
+// Update when window size changes
 window.addEventListener("resize", fitText);
+
+// Check for date changes every 30 seconds
+setInterval(updateMessage, 30000);
+
+// Update when returning to the browser tab
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+        updateMessage();
+    }
+});
+
+// Recalculate after fonts load
+document.fonts.ready.then(fitText);
+
 </script>
 
 </body>
